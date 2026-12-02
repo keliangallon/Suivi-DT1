@@ -1,0 +1,28 @@
+{
+  "name": "suivi-dt1",
+  "version": "0.1.0",
+  "description": "Application PWA de suivi du diabète de type 1 (socle, données fictives)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/keliangallon/suivi-dt1.git"
+  },
+  "bugs": {
+    "url": "https://github.com/keliangallon/suivi-dt1/issues"
+  },
+  "homepage": "https://github.com/keliangallon/suivi-dt1#readme",
+  "type": "module",
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.1"
+  }
+}
