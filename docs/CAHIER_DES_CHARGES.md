@@ -3,7 +3,7 @@
 > **Source de vérité fonctionnelle du projet.** À consulter avant toute modification et à mettre à jour à chaque évolution
 > (voir [CHANGELOG.md](../CHANGELOG.md)).
 
-- **Version du document :** 0.1 (socle) — 2026-12-02
+- **Version du document :** 0.2 (saisie manuelle) — 2026-12-03
 - **Origine :** Script 1 — « Création du socle de l'application de suivi du diabète de type 1 »
 
 **Légende des statuts**
@@ -96,8 +96,10 @@ Cinq rubriques + icône Paramètres : **Accueil · Mes résultats · Mes objecti
 | Consulter les indicateurs, explorer différentes périodes | 🧱 |
 | Comparer des périodes (avec signalement si incomparables) | 🧱 |
 | Graphiques historiques (GMI et HbA1c biologique distingués) | 🧱 |
-| Saisir manuellement les résultats du capteur | ⏳ |
-| Enregistrer les HbA1c biologiques | ⏳ |
+| Saisir manuellement les résultats du capteur (bilan sur une période, validation, jamais d'écrasement) | 🧱 v0.2 — stockage local de démonstration (D13) |
+| Enregistrer les HbA1c biologiques et le GMI, séparément | 🧱 v0.2 — stockage local de démonstration (D13) |
+| Ajouter des observations et des références médicales | 🧱 v0.2 |
+| Corriger ou annuler une saisie | ⏳ ❓ voir D14 |
 
 **Version 1 : saisie exclusivement manuelle. Ni import PDF, ni connexion à Dexcom, FreeStyle Libre, Medtronic, Diabeloop ou
 autre service externe.** ✅
@@ -171,7 +173,7 @@ Par défaut : glycémie en mg/dL ; HbA1c, GMI, TIR, TBR, TAR, CV en %. Modifiabl
 | Objectifs | Objectifs en cours, progression, échéances | 🧱 |
 | Actions et échéances | Tâches issues de « Mon traitement » | 🧱 |
 | Évolution | Synthèse depuis la dernière référence médicale | 🧱 |
-| Accès rapides | Ajouter un bilan · Ajouter une HbA1c biologique · Ajouter une observation · Faire le point | 🧱 affichés « À venir » · ⏳ |
+| Accès rapides | Ajouter un bilan · Ajouter une HbA1c biologique · Ajouter une observation · Faire le point | 🧱 v0.2 : les trois premiers fonctionnent · « Faire le point » reste « À venir » (D8) |
 
 **Comparaisons fiables ✅** : mêmes indicateurs, mêmes unités, périodes suffisamment comparables. La dernière référence médicale
 officielle est la référence par défaut ; à défaut, le bilan précédent comparable, **signalé comme tel**.
@@ -182,7 +184,7 @@ données anciennes · patient sans objectif · échéances en attente · retour 
 Interdits ✅ : présenter des données anciennes comme actuelles · afficher des zéros à la place de données absentes · culpabiliser le
 patient après une interruption de suivi.
 
-## 9. Parcours de première connexion 🧱 (maquette fonctionnelle)
+## 9. Parcours de première connexion 🧱 (fonctionnel, sauf l'étape traitement)
 
 Une rubrique à la fois ✅ :
 
@@ -194,11 +196,11 @@ Une rubrique à la fois ✅ :
 6. Dernière référence médicale officielle (consultation, hospitalisation, hôpital de jour, autre bilan) : date, origine, résultats.
 
 **Anti-doublon ✅ :** un résultat biologique peut être associé à une prise de sang ou à une hospitalisation sans être enregistré
-deux fois (🧱 cases d'association dans la maquette ; dans la chronologie, un résultat rattaché à une référence n'apparaît qu'une fois).
+deux fois (🧱 v0.2 : on rattache à une référence les résultats déjà saisis au lieu de les ressaisir ; un résultat ou un bilan n'est rattaché qu'à une seule référence ; dans la chronologie, un résultat rattaché n'apparaît qu'une fois).
 
 **Invitation facultative ✅ :** passer une étape · quitter · reprendre plus tard · compléter progressivement. Ne bloque jamais l'accès
 au tableau de bord, ne réapparaît pas à chaque connexion ; une petite invitation reste sur le tableau de bord. 🧱 en place.
-⏳ Les saisies ne sont pas encore enregistrées (maquette).
+🧱 v0.2 : les étapes prise de sang, capteur 7 jours, capteur 14 jours, GMI et référence enregistrent réellement (stockage local de démonstration, D13). L'étape « Mon traitement » reste une maquette ⏳ (édition de la fiche non développée).
 
 ## 10. Notifications ⏳
 
@@ -226,6 +228,16 @@ estimation du capteur, autre). Ne jamais écraser d'anciennes données, ne jamai
 deux périodes incompatibles sans signalement, afficher la qualité et la couverture des données quand elles sont disponibles
 (🧱 couverture du capteur). Les données calculées, biologiques et estimées restent clairement identifiables.
 
+**Règles de saisie (v0.2) 🧱**
+
+- Toute saisie est un **ajout** : jamais de modification ni d'écrasement d'une donnée existante. Un bilan de même durée et de même fin de période, ou une HbA1c identique à la même date, est refusé.
+- Un champ non renseigné est enregistré **vide** (`null`), jamais à `0` ; rien n'est complété, déduit ni recalculé (le GMI est saisi tel que fourni par le capteur, D5).
+- Saisie dans les **unités d'affichage** du patient, conversion en unités de stockage (mg/dL, %) à l'enregistrement.
+- Chaque saisie garde sa **date de saisie**, sa **date de mesure** et sa **période analysée** (début calculé à partir de la fin et de la durée).
+- Les **erreurs** (champ obligatoire, nombre invalide, valeur peu plausible, date future, doublon) bloquent l'enregistrement ; les **avertissements** (incohérences possibles) demandent une confirmation explicite. Voir D15.
+- GMI et HbA1c biologique sont deux saisies distinctes, avec deux formulaires distincts.
+- **Aucun import PDF ni connexion à un service externe.**
+
 ---
 
 ## 13. Points à décider ❓
@@ -246,6 +258,9 @@ Aucune de ces décisions n'a été figée. Les valeurs de la v0.1 sont des choix
 | **D10** | Hors-ligne et conflits de synchronisation | Stratégie à définir avec D1 (dernière écriture, fusion par champ, journal d'événements…). |
 | **D11** | Teinte des boutons (`#2563EB` au lieu de `#3B82F6` pour le texte blanc) | Provisoire, pour le contraste. |
 | **D12** | Choix techniques de la v0.1 (React + Vite, JavaScript, `HashRouter`) | Détaillés dans [DECISIONS_TECHNIQUES.md](DECISIONS_TECHNIQUES.md), à confirmer. Passage à TypeScript à envisager. |
+| **D13** | Où conserver les saisies tant que D1 n'est pas tranché | Provisoire : **stockage local du navigateur, sur l'appareil seulement** (une clé par scénario), sans réseau, superposé aux données fictives. Ce n'est **pas** un stockage de données de santé : pas de synchronisation, non chiffré, perdu si les données du site sont effacées. À remplacer par l'hébergement choisi en D1. Les écrans le rappellent : ne saisir aucune donnée réelle. |
+| **D14** | Corriger ou annuler une saisie | Le principe « ne jamais écraser » interdit de modifier une valeur, mais une faute de frappe doit pouvoir être corrigée. Pistes : nouvelle version liée qui remplace l'ancienne tout en la conservant (comme les paramètres de traitement), ou annulation tracée. En v0.2, seul l'effacement de toutes les saisies de démonstration existe (Paramètres → Mode démonstration). |
+| **D15** | Garde-fous de saisie | Provisoires. Plausibilité (anti-faute de frappe, **pas des seuils médicaux**) : glycémie moyenne 40–450 mg/dL, HbA1c et GMI 3–20 %, pourcentages 0–100, durée de période ≤ 90 jours, date non future. Avertissements : TIR + TBR + TAR hors de 98–102 %, niveau 2 supérieur au niveau 1 (suppose la convention inclusive, voir D4), rattachement d'une prise de sang à plus de 7 jours d'une référence ou d'un bilan capteur à plus de 14 jours. |
 
 ## 14. Contradictions et ambiguïtés relevées
 
@@ -258,3 +273,5 @@ Aucune de ces décisions n'a été figée. Les valeurs de la v0.1 sont des choix
   consigne de ne pas faire passer un bouton inactif pour opérationnel.
 - **Données de démonstration dans l'interface.** Un bandeau « données fictives » et un sélecteur de scénario sont affichés en
   permanence ; ils seront retirés avant tout usage réel.
+- **Saisie manuelle vs « aucune base réelle » (§4 / §13 du Script 1).** La saisie est développée, mais elle n'écrit que dans le stockage local de l'appareil (D13) : aucune donnée n'est envoyée sur un serveur. Les saisies sont étiquetées « Saisie de démonstration ».
+- **« Ne jamais écraser » vs correction d'une faute de frappe.** Voir D14 : aucune modification n'est possible en v0.2.

@@ -67,15 +67,15 @@ export default function TrendChart({ series, formatY = (v) => String(v), yLabel,
               {pts.length > 1 && (
                 <path d={d} fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray={s.dashed ? '6 5' : undefined} />
               )}
-              {pts.map((p) => {
+              {pts.map((p, i) => {
                 const cx = px(parseISO(p.date).getTime());
                 const cy = py(p.value);
                 return s.marker === 'square' ? (
-                  <rect key={p.date} x={cx - 5} y={cy - 5} width="10" height="10" fill="currentColor">
+                  <rect key={`${p.date}-${i}`} x={cx - 5} y={cy - 5} width="10" height="10" fill="currentColor">
                     <title>{`${s.label} — ${formatDate(p.date)} : ${formatY(p.value)}`}</title>
                   </rect>
                 ) : (
-                  <circle key={p.date} cx={cx} cy={cy} r="5" fill="#fff" stroke="currentColor" strokeWidth="2.5">
+                  <circle key={`${p.date}-${i}`} cx={cx} cy={cy} r="5" fill="#fff" stroke="currentColor" strokeWidth="2.5">
                     <title>{`${s.label} — ${formatDate(p.date)} : ${formatY(p.value)}`}</title>
                   </circle>
                 );

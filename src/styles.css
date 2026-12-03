@@ -231,3 +231,29 @@ td.num { font-variant-numeric: tabular-nums; }
 .step-dot { flex: 1; min-width: 28px; height: 8px; border-radius: 999px; background: var(--sky-2); }
 .step-dot.done { background: var(--blue); }
 .step-dot.current { background: var(--navy); }
+
+/* ───────────── Formulaires de saisie ───────────── */
+:root { --danger: #b42318; --danger-bg: #fef3f2; --danger-line: #f4c7c3; }
+.fieldset { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 0.9rem 1rem 1rem; margin: 0; min-width: 0; }
+.fieldset legend { padding: 0 0.4rem; font-weight: 700; color: var(--navy); }
+.fieldset-hint { margin: 0 0 0.7rem; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem 1rem; }
+.form-grid .form-wide { grid-column: 1 / -1; }
+@media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+.field input, .field select, .field textarea { width: 100%; }
+textarea { padding: 0.55rem 0.7rem; border: 1px solid #bcd0ec; border-radius: 10px; background: #fff; color: var(--text); font: inherit; resize: vertical; max-width: 100%; }
+.field-static { margin: 0; padding: 0.55rem 0; font-weight: 600; color: var(--navy); }
+.field.has-error input, .field.has-error select, .field.has-error textarea { border-color: var(--danger); border-width: 2px; }
+.field-error { display: flex; align-items: flex-start; gap: 0.35rem; font-size: 0.85rem; color: var(--danger); font-weight: 600; }
+.field-error .icon { margin-top: 2px; }
+.form-alert { display: flex; gap: 0.7rem; padding: 0.85rem 1rem; border-radius: var(--radius-sm); border: 1px solid; }
+.form-alert p { margin: 0; }
+.form-alert .icon { margin-top: 2px; flex: none; }
+.form-alert-error { background: var(--danger-bg); border-color: var(--danger-line); color: #7a1a12; }
+.form-alert-warn { background: var(--amber-bg); border-color: #ecd58a; color: var(--amber); }
+.warn-list { margin: 0; padding-left: 1.1rem; }
+.entry-links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.entry-link { display: flex; align-items: center; gap: 0.8rem; padding: 0.75rem 0.95rem; border: 1px solid var(--line); border-radius: 14px; background: #fcfdff; text-decoration: none; color: var(--text); min-height: 52px; }
+.entry-link:hover { background: var(--sky); border-color: var(--sky-2); }
+.entry-link .chev { margin-left: auto; color: var(--muted); }
+.quick-actions .btn { text-decoration: none; }

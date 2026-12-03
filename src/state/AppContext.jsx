@@ -14,6 +14,10 @@ export function AppProvider({ children }) {
   const today = useMemo(() => new Date(), []);
   const todayISO = useMemo(() => isoLocal(today), [today]);
 
+  // `version` change après chaque écriture : le jeu de données est relu (l'ancien reste affiché
+  // pendant la relecture, sans écran de chargement intermédiaire).
+  const [version, setVersion] = useState(0);
+
   useEffect(() => {
     let cancelled = false;
     repository.getDataset({ scenario: prefs.scenario, today }).then((ds) => {
@@ -22,7 +26,21 @@ export function AppProvider({ children }) {
     return () => {
       cancelled = true;
     };
-  }, [prefs.scenario, today]);
+  }, [prefs.scenario, today, version]);
+
+  const addEntry = useCallback(
+    async (collection, entry) => {
+      const saved = await repository.addEntry(prefs.scenario, collection, entry);
+      setVersion((v) => v + 1);
+      return saved;
+    },
+    [prefs.scenario],
+  );
+
+  const clearEntries = useCallback(async () => {
+    await repository.clearEntries(prefs.scenario);
+    setVersion((v) => v + 1);
+  }, [prefs.scenario]);
 
   useEffect(() => savePrefs(prefs), [prefs]);
 
@@ -41,6 +59,8 @@ export function AppProvider({ children }) {
       dataset,
       today,
       todayISO,
+      addEntry,
+      clearEntries,
       user: authService.getCurrentUser(),
       syncStatus: syncService.getStatus(),
       // Nom affiché d'un indicateur (personnalisable) — la définition, elle, ne change jamais.
@@ -48,7 +68,7 @@ export function AppProvider({ children }) {
       fmt: (key, v) => formatValue(getIndicator(key), v, prefs.units),
       fmtDelta: (key, d) => formatDelta(getIndicator(key), d, prefs.units),
     }),
-    [prefs, updatePrefs, dataset, today, todayISO],
+    [prefs, updatePrefs, dataset, today, todayISO, addEntry, clearEntries],
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

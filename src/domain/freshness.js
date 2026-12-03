@@ -13,6 +13,7 @@ export function getLatestDataDate(dataset) {
   const dates = [
     ...dataset.sensorReports.map((r) => r.measuredTo),
     ...dataset.labResults.map((l) => l.date),
+    ...(dataset.gmiEstimates ?? []).map((g) => g.date),
   ];
   if (dates.length === 0) return null;
   return dates.sort().at(-1);

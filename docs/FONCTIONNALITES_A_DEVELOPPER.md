@@ -1,17 +1,22 @@
 # Fonctionnalités restant à développer
 
-Complète le [cahier des charges](CAHIER_DES_CHARGES.md) (source de vérité). Cases cochées = présent dans la v0.1 (socle, données
-fictives). L'ordre proposé ci-dessous est une suggestion, à valider.
+Complète le [cahier des charges](CAHIER_DES_CHARGES.md) (source de vérité). Cases cochées = présent dans la version actuelle (v0.2 : socle, données
+fictives, saisie manuelle en stockage local de démonstration). L'ordre proposé ci-dessous est une suggestion, à valider.
 
-## Étape suivante suggérée — saisie manuelle des résultats
+## Saisie manuelle des résultats — v0.2 (stockage local de démonstration, D13)
 
-- [ ] Saisir un bilan capteur (période, couverture, indicateurs) en conservant date de saisie, date de mesure et période analysée
-- [ ] Enregistrer une HbA1c biologique (date de prise de sang)
-- [ ] Enregistrer le GMI séparément (date, origine)
-- [ ] Ajouter une observation, la lier à une période
-- [ ] Rendre les accès rapides du tableau de bord opérationnels
-- [ ] Enregistrer réellement les saisies du parcours de première connexion (avec anti-doublon biologique / référence)
-- [ ] Décider où stocker ces données avant D1 (stockage local de démonstration ?) — voir D1
+- [x] Saisir un bilan capteur (période, couverture, indicateurs) avec date de saisie, date de mesure et période analysée
+- [x] Enregistrer une HbA1c biologique (date de prise de sang)
+- [x] Enregistrer le GMI séparément (date, période facultative)
+- [x] Ajouter une observation, la lier à une période
+- [x] Ajouter une référence médicale en rattachant une prise de sang et un bilan déjà saisis (anti-doublon)
+- [x] Accès rapides du tableau de bord opérationnels (sauf « Faire le point »)
+- [x] Parcours de première connexion qui enregistre réellement (sauf l'étape traitement)
+- [x] Validation : erreurs bloquantes, avertissements à confirmer, doublons refusés, conversion des unités
+- [ ] Corriger ou annuler une saisie, sans écraser l'historique (D14)
+- [ ] Stockage réel et synchronisation : dépend de D1
+- [ ] Définir et développer « Faire le point » (D8)
+- [ ] Faire valider les garde-fous de saisie (D15)
 
 ## Objectifs
 
@@ -73,7 +78,9 @@ fictives). L'ordre proposé ci-dessous est une suggestion, à valider.
 
 ## Qualité
 
-- [ ] Tests automatisés de `src/domain/`
+- [x] Tests automatisés de la validation, des unités et du GMI (`npm test`)
+- [ ] Étendre les tests aux comparaisons, objectifs, échéances et chronologie
+- [ ] Test de bout en bout automatisé des parcours de saisie (vérifié à la main dans un navigateur pour l'instant)
 - [ ] TypeScript pour les modèles de données (D12)
 - [ ] Linter / formatage
 - [ ] Audit d'accessibilité (lecteur d'écran, contrastes, navigation clavier)

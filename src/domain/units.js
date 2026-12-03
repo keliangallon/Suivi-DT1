@@ -17,6 +17,15 @@ export function convertHba1c(percent, unit) {
   return unit === 'mmol/mol' ? (percent - HBA1C_OFFSET) * HBA1C_SLOPE : percent;
 }
 
+/** Valeur saisie dans l'unité d'affichage → unité de stockage (mg/dL, %). */
+export function toStorageGlucose(value, unit) {
+  return unit === 'mmol/L' ? Math.round(value * GLUCOSE_FACTOR * 10) / 10 : value;
+}
+
+export function toStorageHba1c(value, unit) {
+  return unit === 'mmol/mol' ? Math.round((value / HBA1C_SLOPE + HBA1C_OFFSET) * 100) / 100 : value;
+}
+
 /** Conversion d'un ÉCART (sans décalage) — utile pour les évolutions. */
 export function convertGlucoseDelta(deltaMgdl, unit) {
   return unit === 'mmol/L' ? deltaMgdl / GLUCOSE_FACTOR : deltaMgdl;

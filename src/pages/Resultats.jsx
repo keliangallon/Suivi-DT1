@@ -1,7 +1,11 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useApp } from '../state/AppContext.jsx';
-import { Badge, Card, EmptyState, OriginBadge, PageHeader, PendingNotice } from '../ui/components.jsx';
+import { Badge, Card, EmptyState, OriginBadge, PageHeader } from '../ui/components.jsx';
+import Icon from '../ui/Icon.jsx';
 import TrendChart from '../ui/TrendChart.jsx';
+import { ENTRY_TYPES, COLLECTION_LABELS, describeEntry, listUserEntries } from './entryTypes.js';
+import { getGmiPoints } from '../domain/gmi.js';
 import { SENSOR_KEYS, getIndicator } from '../domain/indicators.js';
 import {
   MIN_COVERAGE_PCT,
@@ -48,7 +52,7 @@ export default function Resultats() {
       {tab === 'indicateurs' && <IndicatorsTab dataset={dataset} />}
       {tab === 'graphiques' && <ChartsTab dataset={dataset} />}
       {tab === 'comparer' && <CompareTab dataset={dataset} />}
-      {tab === 'saisie' && <EntryTab />}
+      {tab === 'saisie' && <EntryTab dataset={dataset} />}
     </>
   );
 }
@@ -62,6 +66,7 @@ function IndicatorsTab({ dataset }) {
   const [period, setPeriod] = useState('all');
   const reports = sortReports(dataset).filter((r) => period === 'all' || r.periodDays === Number(period));
   const labs = sortByDateDesc(dataset.labResults);
+  const gmiEstimates = sortByDateDesc(dataset.gmiEstimates ?? []);
   const keys = prefs.indicators.order.filter((k) => SENSOR_KEYS.includes(k));
 
   return (
@@ -102,7 +107,7 @@ function IndicatorsTab({ dataset }) {
                           Couverture {r.coveragePct} %
                         </Badge>
                       )}
-                      <Badge tone="amber">Fictif</Badge>
+                      <Badge tone="amber">{r.isUserEntry ? 'Saisie de démonstration' : 'Fictif'}</Badge>
                     </span>
                   </div>
                   {r.coveragePct != null && r.coveragePct < MIN_COVERAGE_PCT && (
@@ -128,6 +133,38 @@ function IndicatorsTab({ dataset }) {
           </ul>
         )}
       </Card>
+
+      {gmiEstimates.length > 0 && (
+        <Card title="GMI — estimations saisies à part" icon="sensor" action={<OriginBadge origin="sensor-estimate" />}>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>{label('gmi')} (estimation)</th>
+                  <th>Période analysée</th>
+                  <th>Saisie le</th>
+                </tr>
+              </thead>
+              <tbody>
+                {gmiEstimates.map((g) => (
+                  <tr key={g.id}>
+                    <td>{formatDate(g.date)}</td>
+                    <td className="num">
+                      <strong>{fmt('gmi', g.value)}</strong>
+                    </td>
+                    <td>{g.periodDays ? formatPeriod(g.measuredFrom, g.date) : 'Non précisée'}</td>
+                    <td>{formatDate(g.enteredAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="muted small" style={{ marginTop: '0.6rem' }}>
+            Ces valeurs sont des estimations du capteur : elles ne remplacent pas l’HbA1c biologique.
+          </p>
+        </Card>
+      )}
 
       <Card title="HbA1c biologique" icon="flask" action={<OriginBadge origin="lab" />}>
         {labs.length === 0 ? (
@@ -172,8 +209,8 @@ function ChartsTab({ dataset }) {
   const [period, setPeriod] = useState(periods.includes(14) ? 14 : periods[0] ?? 14);
   const [key, setKey] = useState('tir');
 
-  const reports14 = dataset.sensorReports.filter((r) => r.periodDays === 14);
-  const gmiPoints = reports14.filter((r) => r.gmi != null).map((r) => ({ date: r.measuredTo, value: r.gmi }));
+  // Toutes les estimations GMI (bilans capteur et estimations saisies à part), sans doublon de date
+  const gmiPoints = getGmiPoints(dataset).map((g) => ({ date: g.date, value: g.value }));
   const labPoints = dataset.labResults.map((l) => ({ date: l.date, value: l.hba1c }));
   const trendPoints = dataset.sensorReports
     .filter((r) => r.periodDays === Number(period) && r[key] != null)
@@ -186,7 +223,7 @@ function ChartsTab({ dataset }) {
           caption="Évolution du GMI et de l'HbA1c biologique"
           formatY={(v) => fmt('hba1c', v)}
           series={[
-            { id: 'gmi', label: `${label('gmi')} — estimation capteur (bilans de 14 jours)`, points: gmiPoints, marker: 'circle', dashed: true, color: '#3B82F6' },
+            { id: 'gmi', label: `${label('gmi')} — estimation du capteur`, points: gmiPoints, marker: 'circle', dashed: true, color: '#3B82F6' },
             { id: 'lab', label: `${label('hba1c')} — laboratoire`, points: labPoints, marker: 'square', color: '#1E3A8A' },
           ]}
         />
@@ -323,19 +360,58 @@ function CompareTab({ dataset }) {
   );
 }
 
-function EntryTab() {
+function EntryTab({ dataset }) {
+  const { fmt } = useApp();
+  const entries = listUserEntries(dataset);
+
   return (
-    <Card title="Saisie manuelle" icon="plus">
-      <PendingNotice title="La saisie des résultats sera développée à l’étape suivante">
-        <p>Pour cette première version, la saisie sera exclusivement manuelle. Il est prévu de pouvoir :</p>
-        <ul>
-          <li>enregistrer un bilan du capteur (période, couverture, indicateurs) ;</li>
-          <li>enregistrer une HbA1c biologique avec sa date de prise de sang ;</li>
-          <li>enregistrer le GMI séparément, avec sa date et son origine ;</li>
-          <li>conserver la date de saisie, la date de mesure et la période analysée.</li>
-        </ul>
-        <p>Aucun import PDF ni connexion à un service externe (Dexcom, FreeStyle Libre, Medtronic, Diabeloop…) n’est prévu à ce stade.</p>
-      </PendingNotice>
-    </Card>
+    <>
+      <Card title="Saisie manuelle" icon="plus">
+        <div className="stack">
+          <div className="callout callout-warn">
+            <Icon name="info" />
+            <p>
+              <strong>Démonstration :</strong> ne saisissez aucune donnée médicale réelle. Une saisie s’ajoute à vos données, avec
+              sa date de saisie, sa date de mesure et sa période analysée ; elle n’écrase jamais l’existant. Aucun import PDF ni
+              connexion à un service externe n’est prévu : la saisie est exclusivement manuelle.
+            </p>
+          </div>
+          <ul className="entry-links">
+            {Object.entries(ENTRY_TYPES).map(([id, t]) => (
+              <li key={id}>
+                <Link to={`/saisie/${id}`} className="entry-link">
+                  <Icon name={t.icon} className="card-icon" />
+                  <span>
+                    <strong>{t.label}</strong>
+                    <span className="muted small"> {t.description}</span>
+                  </span>
+                  <Icon name="chevron" className="chev" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Card>
+
+      <Card title="Mes saisies de démonstration" icon="history">
+        {entries.length === 0 ? (
+          <EmptyState icon="note" title="Aucune saisie pour le moment">
+            Vos saisies apparaîtront ici. Elles restent sur cet appareil et peuvent être effacées dans Paramètres → Mode démonstration.
+          </EmptyState>
+        ) : (
+          <ul className="list">
+            {entries.slice(0, 10).map(({ collection, entry }) => (
+              <li key={entry.id}>
+                <div className="row-between">
+                  <strong>{COLLECTION_LABELS[collection]}</strong>
+                  <Badge tone="amber">Saisie de démonstration</Badge>
+                </div>
+                <div className="muted small">{describeEntry(collection, entry, fmt)}</div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </>
   );
 }

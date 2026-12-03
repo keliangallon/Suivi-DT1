@@ -9,6 +9,7 @@ import Traitement from './pages/Traitement.jsx';
 import Historique from './pages/Historique.jsx';
 import Parametres from './pages/Parametres.jsx';
 import Onboarding from './pages/Onboarding.jsx';
+import Saisie from './pages/Saisie.jsx';
 
 /** Propose le parcours de première connexion UNE seule fois, à la toute première ouverture. */
 function FirstRunInvite() {
@@ -39,6 +40,7 @@ export default function App() {
         <Route path="/historique" element={<Historique />} />
         <Route path="/parametres" element={<Parametres />} />
         <Route path="/parametres/:section" element={<Parametres />} />
+        <Route path="/saisie/:type" element={<Saisie />} />
         <Route path="/bienvenue" element={<Onboarding />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

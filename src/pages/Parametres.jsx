@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { NavLink, Navigate, useParams } from 'react-router-dom';
+import { listUserEntries } from './entryTypes.js';
 import { useApp } from '../state/AppContext.jsx';
 import { Badge, Card, OriginBadge, PageHeader, PendingBadge, PendingButton, PendingNotice } from '../ui/components.jsx';
 import Icon from '../ui/Icon.jsx';
@@ -7,7 +9,7 @@ import { GLUCOSE_UNITS, HBA1C_UNITS } from '../domain/units.js';
 import { SCENARIOS } from '../data/demoScenarios.js';
 import { defaultPrefs } from '../state/prefs.js';
 
-const APP_VERSION = '0.1.0 — socle';
+const APP_VERSION = '0.2.0 — saisie manuelle';
 
 const SECTIONS = [
   { id: 'compte', label: 'Mon compte', icon: 'user' },
@@ -324,10 +326,51 @@ function Aide() {
 }
 
 function Demo() {
-  const { prefs, updatePrefs } = useApp();
+  const { prefs, updatePrefs, dataset, clearEntries } = useApp();
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [clearError, setClearError] = useState(null);
+  const entryCount = dataset ? listUserEntries(dataset).length : 0;
+
+  const doClear = async () => {
+    try {
+      await clearEntries();
+      setClearError(null);
+    } catch (err) {
+      setClearError(err.message);
+    }
+    setConfirmClear(false);
+  };
+
   return (
     <Card title="Mode démonstration" icon="flag">
       <div className="stack">
+        <div className="callout callout-soft">
+          <Icon name="info" />
+          <div className="stack" style={{ gap: '0.5rem' }}>
+            <p>
+              <strong>Mes saisies de démonstration : {entryCount}</strong> pour ce scénario. Elles sont conservées uniquement sur cet
+              appareil, s’ajoutent aux données fictives et n’en modifient aucune.
+            </p>
+            {confirmClear ? (
+              <div className="row">
+                <span className="small">Effacer définitivement ces {entryCount} saisies ?</span>
+                <button type="button" className="btn btn-primary btn-small" onClick={doClear}>
+                  Oui, effacer
+                </button>
+                <button type="button" className="btn btn-ghost btn-small" onClick={() => setConfirmClear(false)}>
+                  Annuler
+                </button>
+              </div>
+            ) : (
+              <div>
+                <button type="button" className="btn btn-secondary btn-small" disabled={entryCount === 0} onClick={() => setConfirmClear(true)}>
+                  Effacer mes saisies de ce scénario
+                </button>
+              </div>
+            )}
+            {clearError && <p className="small">{clearError}</p>}
+          </div>
+        </div>
         <p className="muted">Choisissez la situation à visualiser. Les données de tous les scénarios sont fictives.</p>
         <div className="stack" role="radiogroup" aria-label="Scénario de démonstration">
           {SCENARIOS.map((s) => (

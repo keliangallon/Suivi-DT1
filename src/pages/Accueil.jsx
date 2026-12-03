@@ -6,6 +6,7 @@ import { GoalRow, DeadlineRow } from '../ui/rows.jsx';
 import Icon from '../ui/Icon.jsx';
 import { getIndicator } from '../domain/indicators.js';
 import { getFreshness } from '../domain/freshness.js';
+import { getLatestGmi } from '../domain/gmi.js';
 import { computeComparison, sortByDateDesc, sortReports } from '../domain/comparison.js';
 import { getDeadlines } from '../domain/deadlines.js';
 import { formatDate, formatElapsed, formatPeriod } from '../domain/dates.js';
@@ -25,6 +26,7 @@ function Dashboard({ dataset }) {
   const deadlines = useMemo(() => getDeadlines(dataset, todayISO), [dataset, todayISO]);
 
   const latestLab = sortByDateDesc(dataset.labResults)[0] ?? null;
+  const latestGmi = getLatestGmi(dataset);
   const report = comparison.current ?? sortReports(dataset)[0] ?? null;
   const visible = prefs.indicators.order.filter((k) => !prefs.indicators.hidden.includes(k));
   const itemByKey = Object.fromEntries(comparison.items.map((i) => [i.key, i]));
@@ -49,13 +51,22 @@ function Dashboard({ dataset }) {
         ? { value: latestLab.hba1c, meta: `Prise de sang du ${formatDate(latestLab.date)}` }
         : { value: null, meta: 'Aucune prise de sang enregistrée' };
     }
+    const reportMeta = (r) =>
+      `${formatPeriod(r.measuredFrom, r.measuredTo)} · ${r.periodDays} jours${
+        r.coveragePct != null ? ` · couverture ${r.coveragePct} %` : ''
+      }`;
+    if (key === 'gmi') {
+      // Le GMI peut venir d'un bilan capteur ou d'une estimation saisie à part : toujours une estimation.
+      if (!latestGmi) return { value: null, meta: 'Aucune estimation enregistrée' };
+      if (latestGmi.source === 'report') {
+        const src = dataset.sensorReports.find((r) => r.id === latestGmi.id);
+        return { value: latestGmi.value, meta: reportMeta(src) };
+      }
+      const period = latestGmi.periodDays ? ` · période de ${latestGmi.periodDays} jours` : '';
+      return { value: latestGmi.value, meta: `Estimation du ${formatDate(latestGmi.date)}${period}` };
+    }
     return report
-      ? {
-          value: report[key] ?? null,
-          meta: `${formatPeriod(report.measuredFrom, report.measuredTo)} · ${report.periodDays} jours${
-            report.coveragePct != null ? ` · couverture ${report.coveragePct} %` : ''
-          }`,
-        }
+      ? { value: report[key] ?? null, meta: reportMeta(report) }
       : { value: null, meta: 'Aucun bilan capteur enregistré' };
   }
 
@@ -66,6 +77,8 @@ function Dashboard({ dataset }) {
       const since = h.kind === 'reference' ? 'la référence médicale' : 'la prise de sang précédente';
       return { status: h.status, text: `${fmtDelta('hba1c', h.delta)} depuis ${since} (${formatDate(h.baseline.date)})` };
     }
+    // Le GMI n'est comparé que s'il provient du même bilan que celui utilisé pour la comparaison.
+    if (key === 'gmi' && !(latestGmi?.source === 'report' && latestGmi.id === comparison.current?.id)) return null;
     const it = itemByKey[key];
     if (!it || it.delta == null) return null;
     return { status: it.status, text: `${fmtDelta(key, it.delta)} depuis ${refText}` };
@@ -220,13 +233,20 @@ function Dashboard({ dataset }) {
 
       <Card title="Accès rapides" icon="plus">
         <div className="quick-actions">
-          <PendingButton icon="plus">Ajouter un bilan</PendingButton>
-          <PendingButton icon="flask">Ajouter une HbA1c biologique</PendingButton>
-          <PendingButton icon="note">Ajouter une observation</PendingButton>
+          <Link to="/saisie/bilan" className="btn btn-secondary">
+            <Icon name="plus" /> Ajouter un bilan
+          </Link>
+          <Link to="/saisie/hba1c" className="btn btn-secondary">
+            <Icon name="flask" /> Ajouter une HbA1c biologique
+          </Link>
+          <Link to="/saisie/observation" className="btn btn-secondary">
+            <Icon name="note" /> Ajouter une observation
+          </Link>
           <PendingButton icon="target">Faire le point</PendingButton>
         </div>
         <p className="muted small" style={{ marginTop: '0.7rem' }}>
-          La saisie manuelle sera développée à l’étape suivante.
+          Saisie manuelle : ce que vous enregistrez s’ajoute à vos données sans jamais les écraser. « Faire le point » sera défini
+          dans une prochaine étape.
         </p>
       </Card>
     </>

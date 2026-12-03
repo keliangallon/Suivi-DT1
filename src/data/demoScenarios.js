@@ -109,6 +109,7 @@ export function buildScenario(id, today) {
     isDemo: true,
     sensorReports: [],
     labResults: [],
+    gmiEstimates: [],
     references: [],
     observations: [],
     goals: [],
@@ -193,6 +194,10 @@ export function buildScenario(id, today) {
     ...base,
     sensorReports,
     labResults: labs,
+    // Estimation GMI saisie à part (exemple fictif), entre deux bilans capteur
+    gmiEstimates: [
+      { id: 'gmi-1', date: iso(17 + shift), value: 7.0, periodDays: null, measuredFrom: null, enteredAt: iso(17 + shift), isDemo: true },
+    ],
     references: [
       {
         id: 'ref-1',

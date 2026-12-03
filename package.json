@@ -1,11 +1,12 @@
 {
   "name": "suivi-dt1",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Application PWA de suivi du diabète de type 1 (socle, données fictives)",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test \"src/**/*.test.js\""
   },
   "repository": {
     "type": "git",

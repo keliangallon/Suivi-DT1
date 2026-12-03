@@ -57,8 +57,10 @@ Décrits dans `src/data/repository.js` : `sensorReports`, `labResults`, `referen
 
 ## DT-07 — Ce qui est stocké sur l'appareil
 
-Seulement des **préférences d'interface** dans `localStorage` (`suivi-dt1:prefs:v1`) : scénario de démo, état du parcours de
-bienvenue, ordre/noms/visibilité des indicateurs, unités, taille du texte. **Aucune donnée de santé** n'est écrite dans le navigateur.
+Deux sortes de données dans `localStorage` :
+
+- **Préférences d'interface** (`suivi-dt1:prefs:v1`) : scénario de démo, état du parcours de bienvenue, ordre/noms/visibilité des indicateurs, unités, taille du texte.
+- **Saisies de démonstration** (`suivi-dt1:demo-entries:v1:<scénario>`) depuis la v0.2 : voir DT-15. Elles ne sont pas des données de santé réelles et ne doivent pas en devenir (D1, D13).
 
 ## DT-08 — Pas de base réelle, pas de données réelles
 
@@ -99,8 +101,18 @@ bilan précédent comparable (signalé). L'HbA1c biologique n'est comparée qu'�
 `.github/workflows/deploy.yml` construit le site et le publie sur GitHub Pages à chaque push sur `main`. **À faire une fois dans le
 dépôt :** *Settings → Pages → Source : GitHub Actions*. C'est une démonstration avec données fictives, pas un hébergement de santé.
 
+## DT-15 — Saisie manuelle (v0.2)
+
+- **Validation dans `domain/validation.js`** : fonctions pures `validateSensorReport`, `validateLabResult`, `validateGmiEstimate`, `validateObservation`, `validateReference`. Elles reçoivent les chaînes saisies dans les unités d'affichage et renvoient `{ ok, errors, warnings, entry }` ; `entry` est en unités de stockage (mg/dL, %), les champs vides valent `null`. Aucune règle de saisie n'est dans l'interface.
+- **Écriture par ajout** : `repository.addEntry(scénario, collection, entrée)` crée un nouvel identifiant (`u-<type>-<horodatage><aléa>`) et marque l'entrée `isUserEntry` / `isDemo`. Aucune méthode de modification ni de suppression unitaire (D14).
+- **Stockage de démonstration** : les entrées sont superposées aux données fictives au moment de `getDataset()` ; une clé de `localStorage` par scénario. Choix provisoire (D13) : il permet de tester la saisie sans réseau ni base. Il sera remplacé par une implémentation du même contrat une fois l'hébergement choisi (D1).
+- **GMI** : collection distincte `gmiEstimates` (saisie à part) en plus de `sensorReports[].gmi`. `domain/gmi.js` les réunit ; à date égale, le bilan capteur prime (pas de doublon). Le GMI n'est jamais recalculé (D5) ni comparé à l'HbA1c biologique.
+- **Formulaires** : `ui/forms/` (un composant par type + `formKit.jsx` pour les champs et le hook `useEntryForm`). Erreurs reliées aux champs (`aria-invalid`, `aria-describedby`), focus sur le premier champ en erreur, avertissements confirmés par une case à cocher.
+- **Route** `/saisie/:type` (`bilan`, `hba1c`, `gmi`, `observation`, `reference`). Le parcours de bienvenue réutilise les mêmes formulaires.
+- **Tests** : `npm test` (module `node:test`, sans dépendance) couvre validation, unités et GMI ; il s'exécute aussi dans le workflow de déploiement avant la construction.
+
 ## Dette technique connue
 
-- Pas de tests automatisés (le dossier `domain/` est prévu pour en recevoir en premier).
+- Tests automatisés limités à la validation, aux unités et au GMI ; comparaisons, objectifs, échéances et chronologie restent à couvrir. Pas de test de bout en bout dans le dépôt.
 - Pas de TypeScript, pas de linter configuré.
 - Un seul fichier CSS global.

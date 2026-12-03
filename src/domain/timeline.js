@@ -9,6 +9,7 @@ import { formatDate, formatPeriod } from './dates.js';
 export const EVENT_TYPES = {
   sensor: { label: 'Bilans capteur', icon: 'sensor' },
   lab: { label: 'Résultats biologiques', icon: 'flask' },
+  gmi: { label: 'Estimations GMI', icon: 'sensor' },
   reference: { label: 'Références médicales', icon: 'calendar' },
   observation: { label: 'Observations', icon: 'note' },
   goal: { label: 'Objectifs', icon: 'target' },
@@ -35,7 +36,21 @@ export function buildTimeline(dataset) {
       title: `Bilan capteur — ${report.periodDays} jours`,
       subtitle: formatPeriod(report.measuredFrom, report.measuredTo),
       payload: report,
+      userEntry: !!report.isUserEntry,
       related: ref ? [`Associé à : ${ref.title} du ${formatDate(ref.date)}`] : [],
+    });
+  });
+
+  (dataset.gmiEstimates ?? []).forEach((g) => {
+    events.push({
+      id: `ev-${g.id}`,
+      date: g.date,
+      type: 'gmi',
+      title: 'Estimation GMI',
+      subtitle: g.periodDays ? `Estimation du capteur · ${formatPeriod(g.measuredFrom, g.date)}` : 'Estimation du capteur',
+      payload: g,
+      userEntry: !!g.isUserEntry,
+      related: [],
     });
   });
 
@@ -49,6 +64,7 @@ export function buildTimeline(dataset) {
         title: 'Résultat biologique',
         subtitle: lab.laboratory ?? 'Laboratoire',
         payload: lab,
+        userEntry: !!lab.isUserEntry,
         related: [],
       });
     });
@@ -64,8 +80,13 @@ export function buildTimeline(dataset) {
       date: ref.date,
       type: 'reference',
       title: ref.title,
-      subtitle: `${REFERENCE_KINDS[ref.kind] ?? 'Référence médicale'}${ref.place ? ` · ${ref.place}` : ''}`,
+      // Pour une référence saisie, le titre est déjà la nature : on n'affiche que le lieu.
+      subtitle:
+        ref.title === REFERENCE_KINDS[ref.kind]
+          ? ref.place ?? ''
+          : `${REFERENCE_KINDS[ref.kind] ?? 'Référence médicale'}${ref.place ? ` · ${ref.place}` : ''}`,
       payload: { ref, lab, report },
+      userEntry: !!ref.isUserEntry,
       related,
     });
   });
@@ -79,6 +100,7 @@ export function buildTimeline(dataset) {
       title: 'Observation personnelle',
       subtitle: '',
       payload: obs,
+      userEntry: !!obs.isUserEntry,
       related: report ? [`Période analysée : ${formatPeriod(report.measuredFrom, report.measuredTo)}`] : [],
     });
   });

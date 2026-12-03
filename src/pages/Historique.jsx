@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useApp } from '../state/AppContext.jsx';
 import { Badge, Card, EmptyState, OriginBadge, PageHeader } from '../ui/components.jsx';
 import Icon from '../ui/Icon.jsx';
@@ -34,6 +35,22 @@ function EventBody({ ev }) {
             Période analysée : {formatPeriod(p.measuredFrom, p.measuredTo)}
             {p.coveragePct != null && ` · couverture ${p.coveragePct} %`} · saisi le {formatDate(p.enteredAt)}
           </p>
+        </>
+      );
+    case 'gmi':
+      return (
+        <>
+          <div className="row">
+            <OriginBadge origin="sensor-estimate" />
+          </div>
+          <Kv
+            items={[
+              [`${label('gmi')} (estimation capteur)`, fmt('gmi', p.value)],
+              ['Date de l’estimation', formatDate(p.date)],
+              ['Période analysée', p.periodDays ? formatPeriod(p.measuredFrom, p.date) : 'Non précisée'],
+              ['Saisie le', formatDate(p.enteredAt)],
+            ]}
+          />
         </>
       );
     case 'lab':
@@ -95,7 +112,16 @@ export default function Historique() {
 
   return (
     <>
-      <PageHeader title="Historique" subtitle="Votre chronologie personnelle, du plus récent au plus ancien." />
+      <PageHeader title="Historique" subtitle="Votre chronologie personnelle, du plus récent au plus ancien.">
+        <div className="row">
+          <Link to="/saisie/observation" className="btn btn-secondary btn-small">
+            <Icon name="note" size={16} /> Ajouter une observation
+          </Link>
+          <Link to="/saisie/reference" className="btn btn-secondary btn-small">
+            <Icon name="calendar" size={16} /> Ajouter une référence médicale
+          </Link>
+        </div>
+      </PageHeader>
 
       {events.length === 0 ? (
         <Card>
@@ -142,7 +168,7 @@ export default function Historique() {
                       </div>
                     )}
                     <div>
-                      <Badge tone="amber">Donnée fictive</Badge>
+                      <Badge tone="amber">{ev.userEntry ? 'Saisie de démonstration' : 'Donnée fictive'}</Badge>
                     </div>
                   </div>
                 </details>
